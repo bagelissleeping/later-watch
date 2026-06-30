@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <title>播客池 - 稍后一定看</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-body min-h-screen">
+    <div class="app-shell min-h-screen">
+        <header class="header-bar px-4 py-4 sticky top-0 z-10">
+            <div class="flex items-center justify-between">
+                <a href="index.html" class="w-10 h-10 rounded-full bg-white/70 flex items-center justify-center border border-slate-200" aria-label="返回">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </a>
+                <div class="text-center">
+                    <p class="text-xs font-bold text-muted">下一期要听什么</p>
+                    <h1 class="text-lg font-extrabold">播客池</h1>
+                </div>
+                <a href="index.html" class="w-10 h-10 rounded-full bg-white/70 flex items-center justify-center border border-slate-200" aria-label="新增">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                </a>
+            </div>
+        </header>
+
+        <main class="px-4 py-5 space-y-4">
+            <section class="doodle-card p-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <p class="hand-label mb-2">本周纸条</p>
+                        <h2 class="text-xl font-extrabold">周日 20:00 自动成稿</h2>
+                        <p class="text-sm text-slate-700 mt-2">系统会把时间窗内的内容合成一集播客，不需要你逐条审核。</p>
+                    </div>
+                    <div class="podcast-wave" aria-hidden="true">
+                        <span style="height: 22px"></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card p-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex gap-2 overflow-x-auto">
+                        <button id="filterAll" class="filter-btn chip-active px-3 py-1 text-sm font-bold whitespace-nowrap">
+                            全部
+                        </button>
+                        <button id="filterPending" class="filter-btn chip px-3 py-1 text-sm font-bold whitespace-nowrap">
+                            待播客
+                        </button>
+                        <button id="filterReady" class="filter-btn chip px-3 py-1 text-sm font-bold whitespace-nowrap">
+                            已完成
+                        </button>
+                    </div>
+                    <select id="sortSelect" class="text-sm px-2 py-2 input">
+                        <option value="newest">最新</option>
+                        <option value="oldest">最早</option>
+                        <option value="title">标题</option>
+                    </select>
+                </div>
+            </section>
+
+            <section id="itemsList" class="space-y-3">
+                <div class="card-soft p-5 text-center">
+                    <p class="text-sm text-muted">还没有纸条。先从手机 App 分享一条内容进来。</p>
+                    <a href="index.html" class="btn-primary mt-4 flex items-center justify-center py-3 text-sm font-bold">
+                        捕获第一条
+                    </a>
+                </div>
+            </section>
+        </main>
+
+        <nav class="bottom-tabs">
+            <a href="index.html"><span>捕获</span></a>
+            <a href="quick-note.html" class="bubble-home" aria-label="气泡想法">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7.5 15.5c-2.2 0-4-1.57-4-3.5s1.8-3.5 4-3.5c.44-2.08 2.4-3.65 4.75-3.65 2.7 0 4.9 2.08 4.9 4.65 1.9.18 3.35 1.55 3.35 3.25 0 1.82-1.67 3.25-3.75 3.25H13l-3.7 3.1.7-3.1H7.5z"></path>
+                </svg>
+            </a>
+            <a href="list.html" class="active"><span>播客</span></a>
+        </nav>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        let currentFilter = 'all';
+        let currentSort = 'newest';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadItems();
+
+            document.getElementById('filterAll').addEventListener('click', () => setFilter('all'));
+            document.getElementById('filterPending').addEventListener('click', () => setFilter('pending'));
+            document.getElementById('filterReady').addEventListener('click', () => setFilter('ready'));
+
+            document.getElementById('sortSelect').addEventListener('change', (e) => {
+                currentSort = e.target.value;
+                loadItems();
+            });
+        });
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('chip-active');
+                btn.classList.add('chip');
+            });
+
+            const btnMap = {
+                all: 'filterAll',
+                pending: 'filterPending',
+                ready: 'filterReady'
+            };
+
+            const activeBtn = document.getElementById(btnMap[filter]);
+            activeBtn.classList.add('chip-active');
+            activeBtn.classList.remove('chip');
+            loadItems();
+        }
+
+        function loadItems() {
+            const items = getSavedItems();
+
+            let filtered = items;
+            if (currentFilter === 'pending') {
+                filtered = items.filter(item => !item.isRead);
+            } else if (currentFilter === 'ready') {
+                filtered = items.filter(item => item.isRead || item.audioUrl);
+            }
+
+            filtered.sort((a, b) => {
+                if (currentSort === 'newest') return new Date(b.savedAt) - new Date(a.savedAt);
+                if (currentSort === 'oldest') return new Date(a.savedAt) - new Date(b.savedAt);
+                if (currentSort === 'title') return (a.title || '').localeCompare(b.title || '');
+                return 0;
+            });
+
+            displayItems(filtered);
+        }
+
+        function displayItems(items) {
+            const container = document.getElementById('itemsList');
+
+            if (items.length === 0) {
+                container.innerHTML = `
+                    <div class="card-soft p-5 text-center">
+                        <p class="text-sm text-muted">这个筛选下暂时没有内容。</p>
+                        <a href="index.html" class="btn-primary mt-4 flex items-center justify-center py-3 text-sm font-bold">捕获一条新内容</a>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = items.map(item => {
+                const savedDate = new Date(item.savedAt);
+                const source = item.source || guessSource(item.url || '');
+                const statusText = item.isRead ? '已完成' : '待播客';
+                const statusClass = item.isRead ? 'tag-read' : 'tag-podcast';
+                const note = item.note || '等待进入下一期周期播客';
+
+                return `
+                    <a href="detail.html?id=${item.id}" class="block card-soft p-4">
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="source-chip px-2 py-1 text-xs font-bold">${escapeHtml(source)}</span>
+                                    <span class="${statusClass} px-2 py-1 text-xs rounded-full">${statusText}</span>
+                                </div>
+                                <h3 class="text-base font-extrabold line-clamp-2">${escapeHtml(item.title || '未命名收藏')}</h3>
+                            </div>
+                            <span class="text-xl" aria-hidden="true">♪</span>
+                        </div>
+                        <p class="text-sm text-slate-700 line-clamp-2">${escapeHtml(note)}</p>
+                        <div class="flex items-center justify-between text-xs text-muted mt-3">
+                            <span>${formatDate(savedDate)}</span>
+                            <span>进入 7 天播客池</span>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        function guessSource(url) {
+            if (!url) return '想法';
+            try {
+                const host = new URL(url).hostname;
+                if (host.includes('xiaohongshu')) return '小红书';
+                if (host.includes('weibo')) return '微博';
+                if (host.includes('bilibili')) return 'B 站';
+                return '网页';
+            } catch (_) {
+                return '想法';
+            }
+        }
+    </script>
+</body>
+</html>

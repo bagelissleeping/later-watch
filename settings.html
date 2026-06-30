@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <title>周期任务 - 稍后一定看</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-body min-h-screen">
+    <div class="app-shell min-h-screen">
+        <header class="header-bar px-4 py-4 sticky top-0 z-10">
+            <div class="flex items-center justify-between">
+                <a href="index.html" class="w-10 h-10 rounded-full bg-white/70 flex items-center justify-center border border-slate-200" aria-label="返回">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </a>
+                <div class="text-center">
+                    <p class="text-xs font-bold text-muted">收听节奏</p>
+                    <h1 class="text-lg font-extrabold">周期任务</h1>
+                </div>
+                <div class="w-10"></div>
+            </div>
+        </header>
+
+        <main class="px-4 py-5 space-y-5">
+            <section class="doodle-card tape p-5 pt-7">
+                <p class="hand-label mb-3">默认任务</p>
+                <h2 class="notebook-title mb-3">把最近收藏，做成周末小播客</h2>
+            </section>
+
+            <section class="card p-4">
+                <h2 class="text-base font-extrabold mb-4">播客生成规则</h2>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-bold mb-2">时间范围</label>
+                    <select id="timeWindow" class="w-full px-4 py-3 input">
+                        <option value="7">最近 7 天</option>
+                        <option value="3">最近 3 天</option>
+                        <option value="14">最近 14 天</option>
+                        <option value="30">最近 30 天</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-bold mb-2">生成频率</label>
+                    <select id="taskFrequency" class="w-full px-4 py-3 input">
+                        <option value="weekly">每周一次</option>
+                        <option value="daily">每天一次</option>
+                        <option value="manual">只手动生成</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-bold mb-2">推送时间</label>
+                    <input type="time" id="reminderTime" class="w-full px-4 py-3 input">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-2">播客长度</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="source-chip px-3 py-3 text-center">
+                            <input type="radio" name="podcastLength" value="short" class="mr-1">
+                            <span class="text-sm font-bold">3 分</span>
+                        </label>
+                        <label class="source-chip px-3 py-3 text-center">
+                            <input type="radio" name="podcastLength" value="medium" class="mr-1" checked>
+                            <span class="text-sm font-bold">5 分</span>
+                        </label>
+                        <label class="source-chip px-3 py-3 text-center">
+                            <input type="radio" name="podcastLength" value="long" class="mr-1">
+                            <span class="text-sm font-bold">10 分</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card-soft paper-lilac p-4">
+                <h2 class="text-base font-extrabold mb-4">捕获来源</h2>
+                <div class="space-y-3">
+                    <label class="flex items-center justify-between gap-3">
+                        <span>
+                            <span class="block text-sm font-bold">手机系统分享</span>
+                            <span class="block text-xs text-muted mt-1">开启</span>
+                        </span>
+                        <input type="checkbox" id="mobileShareEnabled" checked class="w-5 h-5">
+                    </label>
+                    <label class="flex items-center justify-between gap-3">
+                        <span>
+                            <span class="block text-sm font-bold">手动粘贴链接</span>
+                            <span class="block text-xs text-muted mt-1">开启</span>
+                        </span>
+                        <input type="checkbox" id="pasteEnabled" checked class="w-5 h-5">
+                    </label>
+                </div>
+            </section>
+
+            <section class="card p-4">
+                <h2 class="text-base font-extrabold mb-4">播客语气</h2>
+                <div class="mb-4">
+                    <label class="block text-sm font-bold mb-2">总结风格</label>
+                    <select id="summaryStyle" class="w-full px-4 py-3 input">
+                        <option value="casual">像朋友念手帐</option>
+                        <option value="concise">只讲重点</option>
+                        <option value="bullet">按要点播报</option>
+                        <option value="professional">偏专业复盘</option>
+                        <option value="detailed">详细一点</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-bold mb-2">语速</label>
+                        <input type="range" id="speechRate" min="0.7" max="1.6" step="0.1" value="1" class="w-full">
+                        <p id="speechRateValue" class="text-xs text-muted mt-1">1.0x</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-2">音调</label>
+                        <input type="range" id="speechPitch" min="0.7" max="1.4" step="0.1" value="1" class="w-full">
+                        <p id="speechPitchValue" class="text-xs text-muted mt-1">1.0</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card p-4 mb-4">
+                <h2 class="text-base font-extrabold mb-4">数据</h2>
+                <button id="exportBtn" class="w-full mb-3 px-4 py-3 btn-primary text-sm font-bold">
+                    导出数据
+                </button>
+                <button id="importBtn" class="w-full mb-3 px-4 py-3 btn-secondary text-sm font-bold">
+                    导入数据
+                </button>
+                <button id="clearBtn" class="w-full px-4 py-3 btn-danger text-sm font-bold">
+                    清空数据
+                </button>
+            </section>
+        </main>
+
+    </div>
+
+    <input type="file" id="importFileInput" accept=".json" class="hidden">
+    <div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 toast px-6 py-3 z-50 hidden">
+        <p class="text-sm font-medium">已保存</p>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+
+            ['timeWindow', 'taskFrequency', 'reminderTime', 'summaryStyle', 'mobileShareEnabled', 'pasteEnabled'].forEach(id => {
+                document.getElementById(id).addEventListener('change', saveSettings);
+            });
+
+            document.querySelectorAll('input[name="podcastLength"]').forEach(radio => {
+                radio.addEventListener('change', saveSettings);
+            });
+
+            document.getElementById('speechRate').addEventListener('input', (e) => {
+                document.getElementById('speechRateValue').textContent = parseFloat(e.target.value).toFixed(1) + 'x';
+                saveSettings();
+            });
+
+            document.getElementById('speechPitch').addEventListener('input', (e) => {
+                document.getElementById('speechPitchValue').textContent = parseFloat(e.target.value).toFixed(1);
+                saveSettings();
+            });
+
+            document.getElementById('exportBtn').addEventListener('click', exportData);
+            document.getElementById('importBtn').addEventListener('click', () => {
+                document.getElementById('importFileInput').click();
+            });
+            document.getElementById('importFileInput').addEventListener('change', importData);
+            document.getElementById('clearBtn').addEventListener('click', clearAllData);
+        });
+
+        function loadSettings() {
+            const settings = getSettings();
+            document.getElementById('timeWindow').value = settings.timeWindow || '7';
+            document.getElementById('taskFrequency').value = settings.taskFrequency || 'weekly';
+            document.getElementById('reminderTime').value = settings.reminderTime || '20:00';
+            document.getElementById('summaryStyle').value = settings.summaryStyle || 'casual';
+            document.getElementById('mobileShareEnabled').checked = settings.mobileShareEnabled !== false;
+            document.getElementById('pasteEnabled').checked = settings.pasteEnabled !== false;
+            document.querySelector(`input[name="podcastLength"][value="${settings.podcastLength || 'medium'}"]`).checked = true;
+            document.getElementById('speechRate').value = settings.speechRate || 1;
+            document.getElementById('speechPitch').value = settings.speechPitch || 1;
+            document.getElementById('speechRateValue').textContent = parseFloat(settings.speechRate || 1).toFixed(1) + 'x';
+            document.getElementById('speechPitchValue').textContent = parseFloat(settings.speechPitch || 1).toFixed(1);
+        }
+
+        function saveSettings() {
+            const settings = {
+                timeWindow: document.getElementById('timeWindow').value,
+                taskFrequency: document.getElementById('taskFrequency').value,
+                reminderTime: document.getElementById('reminderTime').value,
+                summaryStyle: document.getElementById('summaryStyle').value,
+                podcastLength: document.querySelector('input[name="podcastLength"]:checked').value,
+                mobileShareEnabled: document.getElementById('mobileShareEnabled').checked,
+                pasteEnabled: document.getElementById('pasteEnabled').checked,
+                enableReminder: true,
+                summaryLength: document.querySelector('input[name="podcastLength"]:checked').value === 'long' ? 'long' : 'medium',
+                speechRate: parseFloat(document.getElementById('speechRate').value),
+                speechPitch: parseFloat(document.getElementById('speechPitch').value)
+            };
+
+            localStorage.setItem('settings', JSON.stringify(settings));
+            showToast('任务已保存');
+        }
+
+        function exportData() {
+            const items = getSavedItems();
+            const settings = getSettings();
+            const data = { items, settings, exportDate: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `稍后一定看_数据_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('数据已导出');
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    if (data.items) localStorage.setItem('savedItems', JSON.stringify(data.items));
+                    if (data.settings) localStorage.setItem('settings', JSON.stringify(data.settings));
+                    showToast('数据已导入');
+                    setTimeout(() => window.location.href = 'list.html', 800);
+                } catch (error) {
+                    alert('导入失败：文件格式错误');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function clearAllData() {
+            if (confirm('确定要清空所有数据吗？此操作无法撤销。')) {
+                localStorage.removeItem('savedItems');
+                showToast('数据已清空');
+                setTimeout(() => window.location.href = 'index.html', 800);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <title>纸条详情 - 稍后一定看</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="app-body min-h-screen">
+    <div class="app-shell min-h-screen">
+        <header class="header-bar px-4 py-4 sticky top-0 z-10">
+            <div class="flex items-center justify-between">
+                <a href="list.html" class="w-10 h-10 rounded-full bg-white/70 flex items-center justify-center border border-slate-200" aria-label="返回">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </a>
+                <div class="text-center">
+                    <p class="text-xs font-bold text-muted">播客素材</p>
+                    <h1 class="text-lg font-extrabold">纸条详情</h1>
+                </div>
+                <button id="deleteBtn" class="w-10 h-10 rounded-full bg-white/70 flex items-center justify-center border border-slate-200" aria-label="删除">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <main class="px-4 py-5 space-y-4">
+            <section class="doodle-card tape p-5 pt-7">
+                <div class="flex items-center gap-2 mb-3">
+                    <span id="itemSource" class="source-chip px-3 py-1 text-xs font-bold">来源</span>
+                    <span id="itemStatus" class="px-3 py-1 rounded-full text-xs"></span>
+                </div>
+                <h2 id="itemTitle" class="text-2xl font-extrabold leading-tight mb-3"></h2>
+                <p id="itemNote" class="text-sm leading-6 text-slate-700"></p>
+                <p id="itemDate" class="text-xs text-muted mt-4"></p>
+            </section>
+
+            <section class="card p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-base font-extrabold">播客口播稿</h3>
+                    <button id="regenerateBtn" class="text-sm link-btn">重新生成</button>
+                </div>
+                <div id="summaryContent" class="text-sm text-slate-700 leading-7">
+                    <div class="text-center py-8">
+                        <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-3"></div>
+                        <p class="text-muted text-sm">正在写成可以听的版本...</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="audioSection" class="card-soft paper-lilac p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-base font-extrabold">试听这一条</h3>
+                    <span class="tag-podcast px-2 py-1 text-xs rounded-full">试听</span>
+                </div>
+                <audio id="audioPlayer" controls class="w-full mb-3">
+                    您的浏览器不支持音频播放
+                </audio>
+                <div class="flex items-center justify-between text-xs text-muted">
+                    <span id="audioStatus">可先生成单条试听</span>
+                    <button id="generateAudioBtn" class="link-btn">生成试听</button>
+                </div>
+            </section>
+
+            <section class="card p-4" id="originalSection">
+                <h3 class="text-base font-extrabold mb-3">原始链接</h3>
+                <a id="originalUrl" href="#" target="_blank" class="text-sm text-brand break-all hover:underline block"></a>
+            </section>
+
+        </main>
+
+        <div id="deleteModal" class="fixed inset-0 modal-backdrop bg-black bg-opacity-40 z-50 hidden flex items-center justify-center p-4">
+            <div class="card p-6 max-w-sm w-full">
+                <h3 class="text-lg font-extrabold mb-2">移出播客池？</h3>
+                <p class="text-sm text-slate-700 mb-4">删除后这条内容不会进入后续播客。</p>
+                <div class="flex space-x-3">
+                    <button id="cancelDeleteBtn" class="flex-1 px-4 py-2 btn-secondary text-sm font-bold">
+                        取消
+                    </button>
+                    <button id="confirmDeleteBtn" class="flex-1 px-4 py-2 btn-danger text-sm font-bold">
+                        删除
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        let currentItem = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const itemId = urlParams.get('id');
+
+            if (itemId) {
+                loadItem(itemId);
+            } else {
+                window.location.href = 'list.html';
+            }
+
+            document.getElementById('deleteBtn').addEventListener('click', () => {
+                document.getElementById('deleteModal').classList.remove('hidden');
+            });
+
+            document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+                document.getElementById('deleteModal').classList.add('hidden');
+            });
+
+            document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+                if (currentItem) {
+                    deleteItem(currentItem.id);
+                    window.location.href = 'list.html';
+                }
+            });
+
+            document.getElementById('regenerateBtn').addEventListener('click', () => {
+                if (currentItem) generateSummary(currentItem);
+            });
+
+            document.getElementById('generateAudioBtn').addEventListener('click', () => {
+                if (currentItem) generateAudio(currentItem);
+            });
+
+        });
+
+        function loadItem(id) {
+            const items = getSavedItems();
+            currentItem = items.find(item => item.id === id);
+
+            if (!currentItem) {
+                window.location.href = 'list.html';
+                return;
+            }
+
+            const source = currentItem.source || guessSource(currentItem.url || '');
+            document.getElementById('itemSource').textContent = source;
+            document.getElementById('itemTitle').textContent = currentItem.title || '未命名收藏';
+            document.getElementById('itemNote').textContent = currentItem.note || '待收听';
+            document.getElementById('itemDate').textContent = `保存于 ${formatDate(new Date(currentItem.savedAt))}`;
+
+            const originalSection = document.getElementById('originalSection');
+            const originalUrl = document.getElementById('originalUrl');
+            if (currentItem.url) {
+                originalUrl.href = currentItem.url;
+                originalUrl.textContent = currentItem.url;
+                originalSection.classList.remove('hidden');
+            } else {
+                originalSection.classList.add('hidden');
+            }
+
+            const statusEl = document.getElementById('itemStatus');
+            if (currentItem.isRead) {
+                statusEl.textContent = '已进入播客';
+                statusEl.className = 'px-3 py-1 rounded-full text-xs tag-read';
+            } else {
+                statusEl.textContent = '待播客';
+                statusEl.className = 'px-3 py-1 rounded-full text-xs tag-podcast';
+            }
+
+            if (currentItem.summary) {
+                displaySummary(currentItem.summary);
+            } else {
+                generateSummary(currentItem);
+            }
+
+            if (currentItem.audioUrl) {
+                document.getElementById('audioPlayer').src = currentItem.audioUrl;
+                document.getElementById('audioStatus').textContent = '试听已生成';
+            }
+        }
+
+        function displaySummary(summary) {
+            document.getElementById('summaryContent').innerHTML = `<p class="whitespace-pre-wrap">${escapeHtml(summary)}</p>`;
+        }
+
+        function generateSummary(item) {
+            const summaryEl = document.getElementById('summaryContent');
+            summaryEl.innerHTML = `
+                <div class="text-center py-8">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-3"></div>
+                    <p class="text-muted text-sm">正在写成可以听的版本...</p>
+                </div>
+            `;
+
+            setTimeout(() => {
+                const settings = getSettings();
+                const summary = simulateAISummary(item, settings);
+                item.summary = summary;
+                saveItem(item);
+                displaySummary(summary);
+            }, 900);
+        }
+
+        function generateAudio(item) {
+            if (!item.summary) {
+                alert('请先生成口播稿');
+                return;
+            }
+
+            const statusEl = document.getElementById('audioStatus');
+            statusEl.textContent = '正在生成试听...';
+            document.getElementById('generateAudioBtn').disabled = true;
+
+            generateTTSAudio(item.summary).then(audioUrl => {
+                item.audioUrl = audioUrl;
+                saveItem(item);
+                if (audioUrl) document.getElementById('audioPlayer').src = audioUrl;
+                statusEl.textContent = '试听已生成';
+                document.getElementById('generateAudioBtn').disabled = false;
+            }).catch(err => {
+                statusEl.textContent = '生成失败，请重试';
+                document.getElementById('generateAudioBtn').disabled = false;
+                console.error('Audio generation error:', err);
+            });
+        }
+
+        function guessSource(url) {
+            if (!url) return '想法';
+            try {
+                const host = new URL(url).hostname;
+                if (host.includes('xiaohongshu')) return '小红书';
+                if (host.includes('weibo')) return '微博';
+                if (host.includes('bilibili')) return 'B 站';
+                return '网页';
+            } catch (_) {
+                return '想法';
+            }
+        }
+    </script>
+</body>
+</html>
